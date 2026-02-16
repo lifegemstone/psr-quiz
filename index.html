@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1220">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PSR Promotion Exam Quiz</title>
+  <style>
+    :root { --bg:#0b1220; --card:#111a2e; --muted:#94a3b8; --text:#e2e8f0; --good:#22c55e; --bad:#ef4444; --line:#243049; }
+    body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial; background:var(--bg); color:var(--text); }
+    header{ padding:18px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(11,18,32,.9); backdrop-filter:blur(8px); }
+    h1{ margin:0 0 6px; font-size:18px; }
+    .sub{ color:var(--muted); font-size:13px; }
+    .wrap{ max-width:980px; margin:0 auto; padding:16px; }
+    .row{ display:flex; gap:12px; flex-wrap:wrap; }
+    .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; flex:1; min-width:280px; }
+    .kpis{ display:flex; gap:12px; flex-wrap:wrap; }
+    .kpi{ background:#0e1730; border:1px solid var(--line); border-radius:12px; padding:10px 12px; min-width:160px; }
+    .kpi .lbl{ color:var(--muted); font-size:12px; }
+    .kpi .val{ font-size:18px; margin-top:2px; }
+    button{ cursor:pointer; border:1px solid var(--line); background:#0e1730; color:var(--text); padding:10px 12px; border-radius:12px; font-weight:600; }
+    button:hover{ filter:brightness(1.08); }
+    button:disabled{ opacity:.55; cursor:not-allowed; }
+    .controls{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .qhead{ display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+    .tag{ font-size:12px; padding:4px 8px; border-radius:999px; background:#0e1730; border:1px solid var(--line); color:var(--muted); }
+    .qtext{ margin:10px 0 12px; font-size:16px; line-height:1.45; }
+    .opts{ display:grid; gap:10px; }
+    .opt{
+      text-align:left; width:100%; background:#0e1730; border:1px solid var(--line);
+      padding:12px; border-radius:12px; display:flex; gap:10px; align-items:flex-start;
+    }
+    .opt .key{
+      width:26px; height:26px; border-radius:8px; display:grid; place-items:center;
+      border:1px solid var(--line); color:var(--muted); background:#0b1220; flex:0 0 auto;
+      font-weight:800;
+    }
+    .opt.correct{ border-color:rgba(34,197,94,.6); box-shadow:0 0 0 2px rgba(34,197,94,.15) inset; }
+    .opt.wrong{ border-color:rgba(239,68,68,.6); box-shadow:0 0 0 2px rgba(239,68,68,.15) inset; }
+    .analysis{ margin-top:12px; border-top:1px dashed var(--line); padding-top:12px; color:var(--muted); line-height:1.45; }
+    .analysis strong{ color:var(--text); }
+    .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media (max-width:900px){ .grid2{ grid-template-columns:1fr; } }
+    table{ width:100%; border-collapse:collapse; }
+    th,td{ border-bottom:1px solid var(--line); padding:10px 8px; text-align:left; vertical-align:top; }
+    th{ color:var(--muted); font-size:12px; font-weight:700; }
+    .pill{ padding:4px 8px; border-radius:999px; font-size:12px; font-weight:700; display:inline-block; }
+    .pill.good{ background:rgba(34,197,94,.12); color:var(--good); border:1px solid rgba(34,197,94,.25); }
+    .pill.bad{ background:rgba(239,68,68,.12); color:var(--bad); border:1px solid rgba(239,68,68,.25); }
+    .muted{ color:var(--muted); }
+    .small{ font-size:12px; }
+    .footer-note{ margin-top:10px; color:var(--muted); font-size:12px; }
+    .hidden{ display:none; }
+    input[type="checkbox"]{ transform:scale(1.2); }
+    .sep{ height:1px; background:var(--line); margin:10px 0; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>PSR Promotion Exam Quiz (Objective)</h1>
+  <div class="sub">Click answers → get graded → see misses + analysis. Progress is saved in your browser.</div>
+</header>
+
+<div class="wrap">
+  <div class="row">
+    <div class="card">
+      <div class="kpis">
+        <div class="kpi"><div class="lbl">Questions Attempted</div><div class="val" id="kpiAttempted">0</div></div>
+        <div class="kpi"><div class="lbl">Correct</div><div class="val" id="kpiCorrect">0</div></div>
+        <div class="kpi"><div class="lbl">Score</div><div class="val" id="kpiScore">0%</div></div>
+        <div class="kpi"><div class="lbl">Missed</div><div class="val" id="kpiMissed">0</div></div>
+      </div>
+      <div class="sep"></div>
+      <div class="controls">
+        <button id="btnPrev">◀ Prev</button>
+        <button id="btnNext">Next ▶</button>
+        <button id="btnReset">Reset</button>
+        <button id="btnReview">Review Missed</button>
+        <label class="muted small"><input type="checkbox" id="toggleInstant" checked> Instant grade</label>
+        <label class="muted small"><input type="checkbox" id="toggleShuffle"> Shuffle</label>
+      </div>
+      <div class="footer-note">
+        Tip: Turn off “Instant grade” if you want to answer first, then grade later.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="qhead">
+        <div class="tag" id="qMeta">Q 1</div>
+        <div class="tag" id="qSection">Section</div>
+      </div>
+      <div class="qtext" id="qText">Loading…</div>
+      <div class="opts" id="qOptions"></div>
+      <div class="analysis hidden" id="qAnalysis"></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <h3 style="margin:0 0 10px;">Performance Analysis</h3>
+      <div class="grid2">
+        <div>
+          <div class="muted small">Weak areas (lowest accuracy)</div>
+          <div id="weakAreas" class="muted" style="margin-top:8px;">—</div>
+        </div>
+        <div>
+          <div class="muted small">Best areas (highest accuracy)</div>
+          <div id="bestAreas" class="muted" style="margin-top:8px;">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px;">Missed Questions</h3>
+      <div class="muted small">This list updates as you answer.</div>
+      <div style="margin-top:10px; overflow:auto; max-height:360px;">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Question</th><th>Your Answer</th><th>Correct</th></tr>
+          </thead>
+          <tbody id="missedTable">
+            <tr><td colspan="4" class="muted">No misses yet.</td></tr>
+           <script>
+           if ("serviceWorker" in navigator) {
+           navigator.serviceWorker.register("./sw.js");
+         }
+     </script>
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 10px;">How to add ALL questions</h3>
+    <div class="muted">
+      The quiz uses a <strong>questions</strong> list (in <code>questions.js</code>).  
+      I’ve put in a starter set for you. To add the rest, just keep appending in the same format.
+    </div>
+  </div>
+</div>
+
+<script src="questions.js"></script>
+<script>
+/* =========================
+   State + Storage
+========================= */
+const STORAGE_KEY = "psr_quiz_state_v1";
+const settings = {
+  instant: true,
+  shuffle: false
+};
+
+let order = [];           // list of question indices in play order
+let currentPos = 0;       // position within order
+let state = {
+  answers: {},            // qid -> { choice:"A"|"B"|"C"|"D", correct:true/false, ts }
+  startedAt: Date.now()
+};
+
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({state, settings, order, currentPos}));
+}
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw) return false;
+  try{
+    const parsed = JSON.parse(raw);
+    state = parsed.state || state;
+    Object.assign(settings, parsed.settings || {});
+    order = parsed.order && parsed.order.length ? parsed.order : [];
+    currentPos = typeof parsed.currentPos === "number" ? parsed.currentPos : 0;
+    return true;
+  }catch(e){ return false; }
+}
+
+/* =========================
+   Helpers
+========================= */
+function pct(n, d){ return d === 0 ? 0 : Math.round((n/d)*100); }
+function normKey(k){ return (k||"").trim().toUpperCase(); }
+
+function buildOrder(){
+  order = questions.map((_,i)=>i);
+  if(settings.shuffle){
+    for(let i=order.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+  }
+  currentPos = 0;
+}
+
+function getCurrentQ(){
+  const idx = order[currentPos] ?? 0;
+  return questions[idx];
+}
+
+function computeKPIs(){
+  const attempted = Object.keys(state.answers).length;
+  const correct = Object.values(state.answers).filter(a=>a.correct).length;
+  const missed = attempted - correct;
+  return {attempted, correct, missed, score: pct(correct, attempted)};
+}
+
+function computeBySection(){
+  const map = new Map(); // section -> {attempted, correct}
+  questions.forEach(q=>{
+    const sec = q.section || "General";
+    if(!map.has(sec)) map.set(sec, {attempted:0, correct:0});
+    const a = state.answers[q.id];
+    if(a){
+      map.get(sec).attempted++;
+      if(a.correct) map.get(sec).correct++;
+    }
+  });
+  const arr = [...map.entries()].map(([sec, v])=>({
+    sec, attempted:v.attempted, correct:v.correct, acc: pct(v.correct, v.attempted)
+  })).filter(x=>x.attempted>0);
+  arr.sort((a,b)=>a.acc-b.acc);
+  return arr;
+}
+
+function renderAreaLists(){
+  const by = computeBySection();
+  const weak = by.slice(0,4);
+  const best = by.slice(-4).reverse();
+
+  document.getElementById("weakAreas").innerHTML = weak.length
+    ? weak.map(x=>`• <strong>${x.sec}</strong> — ${x.acc}% (${x.correct}/${x.attempted})`).join("<br/>")
+    : "—";
+
+  document.getElementById("bestAreas").innerHTML = best.length
+    ? best.map(x=>`• <strong>${x.sec}</strong> — ${x.acc}% (${x.correct}/${x.attempted})`).join("<br/>")
+    : "—";
+}
+
+function renderMissed(){
+  const missed = questions
+    .filter(q=>state.answers[q.id] && !state.answers[q.id].correct)
+    .map(q=>{
+      const a = state.answers[q.id];
+      return {id:q.id, text:q.text, your:a.choice, correct:q.answer};
+    });
+
+  const tbody = document.getElementById("missedTable");
+  if(!missed.length){
+    tbody.innerHTML = `<tr><td colspan="4" class="muted">No misses yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = missed.map(m=>`
+    <tr>
+      <td>${m.id}</td>
+      <td>${m.text.slice(0,90)}${m.text.length>90?"…":""}</td>
+      <td><span class="pill bad">${m.your}</span></td>
+      <td><span class="pill good">${m.correct}</span></td>
+    </tr>
+  `).join("");
+}
+
+function updateKPIsUI(){
+  const k = computeKPIs();
+  document.getElementById("kpiAttempted").textContent = k.attempted;
+  document.getElementById("kpiCorrect").textContent = k.correct;
+  document.getElementById("kpiMissed").textContent = k.missed;
+  document.getElementById("kpiScore").textContent = `${k.score}%`;
+}
+
+/* =========================
+   Render Question
+========================= */
+function renderQuestion(){
+  const q = getCurrentQ();
+  document.getElementById("qMeta").textContent = `Q ${q.id} / ${questions.length}`;
+  document.getElementById("qSection").textContent = q.section || "General";
+  document.getElementById("qText").textContent = q.text;
+
+  const wrap = document.getElementById("qOptions");
+  wrap.innerHTML = "";
+
+  const saved = state.answers[q.id]?.choice || null;
+
+  ["A","B","C","D"].forEach(key=>{
+    const label = q.options[key] || "";
+    if(!label) return;
+
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.type = "button";
+    btn.dataset.key = key;
+
+    btn.innerHTML = `
+      <div class="key">${key}</div>
+      <div>${label}</div>
+    `;
+
+    btn.onclick = () => chooseAnswer(q, key);
+
+    wrap.appendChild(btn);
+  });
+
+  // show analysis if already answered (or if instant grading off but answered earlier)
+  const a = state.answers[q.id];
+  if(a){
+    showGrade(q, a.choice);
+  }else{
+    hideAnalysis();
+  }
+
+  // button states
+  document.getElementById("btnPrev").disabled = currentPos === 0;
+  document.getElementById("btnNext").disabled = currentPos >= order.length-1;
+
+  updateKPIsUI();
+  renderMissed();
+  renderAreaLists();
+  saveState();
+}
+
+function hideAnalysis(){
+  const box = document.getElementById("qAnalysis");
+  box.classList.add("hidden");
+  box.innerHTML = "";
+  // remove styling from options
+  document.querySelectorAll(".opt").forEach(b=>{
+    b.classList.remove("correct","wrong");
+  });
+}
+
+function showGrade(q, chosen){
+  // style buttons
+  document.querySelectorAll(".opt").forEach(b=>{
+    const k = b.dataset.key;
+    b.classList.remove("correct","wrong");
+    if(k === q.answer) b.classList.add("correct");
+    if(k === chosen && chosen !== q.answer) b.classList.add("wrong");
+  });
+
+  const box = document.getElementById("qAnalysis");
+  const isCorrect = chosen === q.answer;
+
+  box.classList.remove("hidden");
+  box.innerHTML = `
+    <div>
+      <strong>${isCorrect ? "✅ Correct" : "❌ Incorrect"}</strong>
+      <div style="margin-top:6px;">
+        Your answer: <strong>${chosen}</strong> &nbsp;|&nbsp;
+        Correct answer: <strong>${q.answer}</strong>
+      </div>
+      <div style="margin-top:10px;">
+        <strong>Why:</strong> ${q.explain || "No explanation added yet."}
+      </div>
+    </div>
+  `;
+}
+
+function chooseAnswer(q, key){
+  const choice = normKey(key);
+  const correct = choice === q.answer;
+
+  state.answers[q.id] = { choice, correct, ts: Date.now() };
+  if(settings.instant){
+    showGrade(q, choice);
+  }else{
+    // mark chosen only, no grade
+    document.querySelectorAll(".opt").forEach(b=>{
+      b.classList.remove("correct","wrong");
+      if(b.dataset.key === choice) b.classList.add("wrong"); // subtle indicator
+    });
+    const box = document.getElementById("qAnalysis");
+    box.classList.remove("hidden");
+    box.innerHTML = `<div class="muted">Saved your answer (<strong>${choice}</strong>). Turn on “Instant grade” or use “Review Missed” later.</div>`;
+  }
+
+  updateKPIsUI();
+  renderMissed();
+  renderAreaLists();
+  saveState();
+}
+
+/* =========================
+   Controls
+========================= */
+document.getElementById("btnPrev").onclick = () => { if(currentPos>0){ currentPos--; renderQuestion(); } };
+document.getElementById("btnNext").onclick = () => { if(currentPos<order.length-1){ currentPos++; renderQuestion(); } };
+
+document.getElementById("btnReset").onclick = () => {
+  if(!confirm("Reset all saved answers?")) return;
+  state.answers = {};
+  currentPos = 0;
+  saveState();
+  renderQuestion();
+};
+
+document.getElementById("btnReview").onclick = () => {
+  // jump to first missed question
+  const missedIds = questions.filter(q=>state.answers[q.id] && !state.answers[q.id].correct).map(q=>q.id);
+  if(!missedIds.length){
+    alert("No missed questions yet 🎉");
+    return;
+  }
+  const firstMissedId = missedIds[0];
+  const idx = questions.findIndex(q=>q.id === firstMissedId);
+  const pos = order.findIndex(i=>questions[i].id === firstMissedId);
+  if(pos >= 0){ currentPos = pos; renderQuestion(); }
+};
+
+document.getElementById("toggleInstant").onchange = (e) => {
+  settings.instant = e.target.checked;
+  saveState();
+  renderQuestion();
+};
+
+document.getElementById("toggleShuffle").onchange = (e) => {
+  settings.shuffle = e.target.checked;
+  buildOrder();
+  saveState();
+  renderQuestion();
+};
+
+/* =========================
+   Init
+========================= */
+(function init(){
+  const had = loadState();
+  document.getElementById("toggleInstant").checked = settings.instant;
+  document.getElementById("toggleShuffle").checked = settings.shuffle;
+
+  if(!had || !order.length){
+    buildOrder();
+    saveState();
+  }
+  renderQuestion();
+})();
+</script>
+</body>
+</html>
+
